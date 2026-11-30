@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { defaultCategoryMeta } from "../lib/toc.js";
 import { useData } from "../lib/dataStore.jsx";
 
@@ -30,6 +30,19 @@ function IconTrash() {
       />
     </svg>
   );
+}
+
+function CategoryNameInput({ value, onRename }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  function commit() {
+    const name = draft.trim();
+    if (!name) { setDraft(value); return; }
+    if (name !== value && onRename(name) === false) setDraft(value);
+  }
+  return <input className="cell-input cat-name" value={draft} title="类目名（文章归属 + TOC 标题）"
+    onChange={(e) => setDraft(e.target.value)} onBlur={commit}
+    onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />;
 }
 
 export default function Categories() {
@@ -70,7 +83,12 @@ export default function Categories() {
   }
 
   function rename(idx, name) {
+    if (cats.some((cat, i) => i !== idx && cat.name.trim() === name)) {
+      alert("类目名已存在，请使用其他名称。");
+      return false;
+    }
     renameCategory(idx, name);
+    return true;
   }
 
   function add() {
@@ -92,6 +110,9 @@ export default function Categories() {
 
   function confirmDelete() {
     if (pendingDelete == null) return;
+    const name = cats[pendingDelete]?.name;
+    const count = (enriched?.articles || []).filter((article) => article.category === name).length;
+    if (count) { alert(`该类目下还有 ${count} 篇文章，请先调整文章分类再删除。`); return; }
     setCategories(cats.filter((_, i) => i !== pendingDelete));
     setPendingDelete(null);
   }
@@ -145,12 +166,7 @@ export default function Categories() {
                 title="emoji"
                 onChange={(e) => patch(idx, { emoji: e.target.value })}
               />
-              <input
-                className="cell-input cat-name"
-                value={c.name}
-                title="类目名（文章归属 + TOC 标题）"
-                onChange={(e) => rename(idx, e.target.value)}
-              />
+              <CategoryNameInput value={c.name} onRename={(name) => rename(idx, name)} />
               <div className="icon-actions">
                 <button
                   type="button"

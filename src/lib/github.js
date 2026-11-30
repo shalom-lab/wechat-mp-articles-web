@@ -32,7 +32,7 @@ export async function testConnection({ repo, token }) {
 export async function getFile({ repo, token, path }) {
   const { owner, name } = splitRepo(repo);
   const url = `https://api.github.com/repos/${owner}/${name}/contents/${encodeURI(path)}`;
-  const res = await fetch(url, { headers: authHeaders(token) });
+  const res = await fetch(url, { headers: authHeaders(token), cache: "no-store" });
   if (res.status === 404) {
     const err = new Error(`文件不存在：${path}`);
     err.code = "NOT_FOUND";

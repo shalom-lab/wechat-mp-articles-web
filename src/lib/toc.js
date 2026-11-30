@@ -38,12 +38,12 @@ export function normalizeCategories(raw) {
   for (const c of list) {
     let name = "";
     let includeInToc = true;
-    let emoji = "";
+    let emoji;
     if (typeof c === "string") name = c.trim();
     else if (c && typeof c === "object") {
       name = String(c.name || "").trim();
       includeInToc = c.includeInToc !== false;
-      emoji = String(c.emoji || "").trim();
+      emoji = c.emoji == null ? undefined : String(c.emoji).trim();
     }
     if (!name || seen.has(name)) continue;
     seen.add(name);
@@ -52,7 +52,7 @@ export function normalizeCategories(raw) {
     out.push({
       name,
       includeInToc,
-      emoji: emoji || d.emoji,
+      emoji: emoji ?? d.emoji,
     });
   }
   return out;
@@ -95,7 +95,7 @@ export function categoryLabel(cat) {
   const name = typeof cat === "string" ? cat : cat?.name;
   const d = defaultCategoryMeta(name);
   const emoji =
-    (typeof cat === "object" && String(cat.emoji || "").trim()) || d.emoji;
+    (typeof cat === "object" && cat?.emoji != null) ? String(cat.emoji).trim() : d.emoji;
   return `${emoji}${String(name || "").trim()}`;
 }
 
