@@ -62,9 +62,17 @@ function useTabStatus() {
   };
 }
 
+const DEFAULT_ARTICLES_REPO = "shalom-lab/wechat-mp-articles";
+
+function articlesRepoUrl(repo) {
+  const slug = String(repo || "").trim() || DEFAULT_ARTICLES_REPO;
+  return `https://github.com/${slug}`;
+}
+
 function Shell() {
-  const { ready, dirty, account, accounts, switchAccount, busy } = useData();
+  const { ready, dirty, account, accounts, switchAccount, busy, byok } = useData();
   const status = useTabStatus();
+  const repoUrl = articlesRepoUrl(byok?.repo);
 
   return (
     <div className="app">
@@ -100,6 +108,18 @@ function Shell() {
             </select>
           </label>
           <span className={ready ? "pill ok" : "pill"}>{ready ? "BYOK" : "未配置"}</span>
+          <a
+            className="github-link"
+            href={repoUrl}
+            target="_blank"
+            rel="noreferrer"
+            title={`打开数据仓库 ${byok?.repo || DEFAULT_ARTICLES_REPO}`}
+            aria-label="打开 wechat-mp-articles 仓库"
+          >
+            <svg className="github-logo" viewBox="0 0 19 19" aria-hidden="true">
+              <use href="./icons.svg#github-icon" />
+            </svg>
+          </a>
         </div>
       </header>
       <main>

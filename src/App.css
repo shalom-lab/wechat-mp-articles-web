@@ -119,6 +119,29 @@ a { color: var(--accent); }
 }
 .pill.ok { background: #e5f6ea; color: var(--ok); }
 .pill.warn { background: #fff1e4; color: var(--warn); }
+.github-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  color: var(--ink);
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.github-link:hover {
+  background: #fff;
+  border-color: var(--line);
+  color: #111;
+}
+.github-logo {
+  width: 18px;
+  height: 18px;
+  display: block;
+  fill: currentColor;
+}
 
 main { padding: 14px 16px 48px; max-width: 1180px; margin: 0 auto; }
 
