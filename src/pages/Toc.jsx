@@ -6,8 +6,13 @@ import {
   buildPicHtml,
   buildPicInject,
   buildPicPreviewGroups,
-  TOC_VARIANTS,
 } from "../lib/toc.js";
+
+const CONTENTS = ["图文", "贴图", "混合"];
+const TARGETS = [
+  { id: "图文", label: "for图文" },
+  { id: "贴图", label: "for贴图" },
+];
 
 async function copyText(text) {
   if (navigator.clipboard && window.isSecureContext) {
@@ -24,36 +29,10 @@ async function copyText(text) {
   ta.remove();
 }
 
-function Panel({
-  badge,
-  badgeClass,
-  title,
-  onCopyScript,
-  onCopyHtml,
-  children,
-}) {
-  return (
-    <section className="panel">
-      <div className={"badge" + (badgeClass ? ` ${badgeClass}` : "")}>{badge}</div>
-      <h2>{title}</h2>
-      <div className="row">
-        <button type="button" className="btn sm" onClick={onCopyScript}>
-          复制脚本
-        </button>
-        {onCopyHtml ? (
-          <button type="button" className="btn ghost sm" onClick={onCopyHtml}>
-            复制 HTML
-          </button>
-        ) : null}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 function TocPanel({ enriched, content, target, onCopy }) {
   const isPicTarget = target === "贴图";
   const label = `${content}→${target}`;
+  const [showHtml, setShowHtml] = useState(false);
 
   const newsHtml = useMemo(
     () => (!isPicTarget && enriched ? buildNewsHtml(enriched, content) : ""),
@@ -76,22 +55,39 @@ function TocPanel({ enriched, content, target, onCopy }) {
     [enriched, content, isPicTarget]
   );
 
+  const htmlText = isPicTarget ? picHtml : newsHtml;
+  const injectText = isPicTarget ? picInject : newsInject;
+
   return (
-    <Panel
-      badge={label}
-      badgeClass={isPicTarget ? "pic" : undefined}
-      title={isPicTarget ? "for贴图 · 单列引导语" : "for图文 · 双列"}
-      onCopyScript={() =>
-        onCopy(
-          `${label}脚本`,
-          isPicTarget ? picInject : newsInject
-        )
-      }
-      onCopyHtml={() =>
-        onCopy(`${label} HTML`, isPicTarget ? picHtml : newsHtml)
-      }
-    >
-      {isPicTarget ? (
+    <section className={"panel" + (isPicTarget ? " is-pic-target" : "")}>
+      <div className={"badge" + (isPicTarget ? " pic" : "")}>{content}</div>
+      <div className="row panel-actions">
+        <button
+          type="button"
+          className="btn sm"
+          onClick={() => onCopy(`${label}脚本`, injectText)}
+        >
+          复制脚本
+        </button>
+        <button
+          type="button"
+          className="btn ghost sm"
+          onClick={() => onCopy(`${label} HTML`, htmlText)}
+        >
+          复制 HTML
+        </button>
+        <button
+          type="button"
+          className={"btn ghost sm" + (showHtml ? " is-active" : "")}
+          onClick={() => setShowHtml((v) => !v)}
+        >
+          {showHtml ? "隐藏原文" : "显示html原文"}
+        </button>
+      </div>
+
+      {showHtml ? (
+        <pre className="html-source">{htmlText || "（空）"}</pre>
+      ) : isPicTarget ? (
         <div className="phone phone-pic">
           <div className="guide">
             {picGroups.map((g, gi) => (
@@ -113,7 +109,7 @@ function TocPanel({ enriched, content, target, onCopy }) {
           <div className="article" dangerouslySetInnerHTML={{ __html: newsHtml }} />
         </div>
       )}
-    </Panel>
+    </section>
   );
 }
 
@@ -134,7 +130,7 @@ export default function Toc() {
     <div className="page toc-page">
       <div className="toolbar">
         <span className="muted">
-          {status || "六列：图文/贴图/混合 × for图文(双列)/for贴图(单列)"}
+          {status || "左 for图文 · 右 for贴图 · 每侧内容：图文 / 贴图 / 混合"}
         </span>
         <div className="row toolbar-actions">
           <button
@@ -151,15 +147,22 @@ export default function Toc() {
       {!enriched ? (
         <div className="empty">先加载数据</div>
       ) : (
-        <div className="toc-grid">
-          {TOC_VARIANTS.map((v) => (
-            <TocPanel
-              key={`${v.content}-${v.target}`}
-              enriched={enriched}
-              content={v.content}
-              target={v.target}
-              onCopy={copy}
-            />
+        <div className="toc-board">
+          {TARGETS.map((t) => (
+            <div key={t.id} className={"toc-side" + (t.id === "贴图" ? " is-pic" : "")}>
+              <div className="toc-side-head">{t.label}</div>
+              <div className="toc-side-grid">
+                {CONTENTS.map((content) => (
+                  <TocPanel
+                    key={`${content}-${t.id}`}
+                    enriched={enriched}
+                    content={content}
+                    target={t.id}
+                    onCopy={copy}
+                  />
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       )}

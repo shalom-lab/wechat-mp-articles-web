@@ -297,11 +297,12 @@ export function buildPicPreviewGroups(enriched, content = "贴图") {
   }));
 }
 
+/** 内容入选 × 注入目标；UI 按 target 分左右栏 */
 export const TOC_VARIANTS = [
   { content: "图文", target: "图文" },
-  { content: "图文", target: "贴图" },
   { content: "贴图", target: "图文" },
-  { content: "贴图", target: "贴图" },
   { content: "混合", target: "图文" },
+  { content: "图文", target: "贴图" },
+  { content: "贴图", target: "贴图" },
   { content: "混合", target: "贴图" },
 ];
