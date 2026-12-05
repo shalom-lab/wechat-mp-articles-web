@@ -107,14 +107,16 @@ function categoryLabelPic(cat) {
   return String(cat || "").trim();
 }
 
-function filterArticles(all, type) {
-  return (all || []).filter(
-    (a) =>
-      a?.includeInToc !== false &&
-      String(a.content_type_label || "").trim() === type &&
-      String(a.displayTitle || "").trim() &&
-      String(a.content_url || "").trim()
-  );
+/** content: "图文" | "贴图" | "混合" */
+function filterArticles(all, content) {
+  return (all || []).filter((a) => {
+    if (a?.includeInToc === false) return false;
+    if (!String(a.displayTitle || "").trim()) return false;
+    if (!String(a.content_url || "").trim()) return false;
+    const label = String(a.content_type_label || "").trim();
+    if (content === "混合") return label === "图文" || label === "贴图";
+    return label === content;
+  });
 }
 
 function renderLink(article) {
@@ -189,12 +191,11 @@ function wrapEditorHtml(blocks) {
   return blocks.join(spacer) + footer + "\n";
 }
 
-/** layout: "双列" | "单列" */
-export function buildNewsHtml(enriched, layout = "双列") {
+/** for图文：双列。content: "图文" | "贴图" | "混合" */
+export function buildNewsHtml(enriched, content = "图文") {
   const cats = resolveTocCategories(enriched.categories);
-  const groups = groupByCategory(filterArticles(enriched.articles, "图文"), cats);
-  const render = layout === "单列" ? renderCategorySingle : renderCategoryDual;
-  return wrapEditorHtml(groups.map(render));
+  const groups = groupByCategory(filterArticles(enriched.articles, content), cats);
+  return wrapEditorHtml(groups.map(renderCategoryDual));
 }
 
 export function buildNewsInject(html) {
@@ -209,9 +210,9 @@ export function buildNewsInject(html) {
   );
 }
 
-function picDataGroups(enriched) {
+function picDataGroups(enriched, content = "贴图") {
   const cats = resolveTocCategories(enriched.categories);
-  return groupByCategory(filterArticles(enriched.articles, "贴图"), cats).map(
+  return groupByCategory(filterArticles(enriched.articles, content), cats).map(
     ({ category, items }) => ({
       category: categoryLabelPic(category),
       items: items.map((a) => ({
@@ -225,9 +226,9 @@ function picDataGroups(enriched) {
   );
 }
 
-/** 贴图单列可读预览 HTML */
-export function buildPicHtml(enriched) {
-  const groups = picDataGroups(enriched);
+/** for贴图：单列可读预览 HTML。content: "图文" | "贴图" | "混合" */
+export function buildPicHtml(enriched, content = "贴图") {
+  const groups = picDataGroups(enriched, content);
   return groups
     .map((g, gi) => {
       const links = (g.items || [])
@@ -246,9 +247,9 @@ export function buildPicHtml(enriched) {
     .join("");
 }
 
-/** 贴图引导语单列注入（贴图不支持表格，无双列） */
-export function buildPicInject(enriched) {
-  const groups = picDataGroups(enriched);
+/** for贴图：引导语单列注入。content: "图文" | "贴图" | "混合" */
+export function buildPicInject(enriched, content = "贴图") {
+  const groups = picDataGroups(enriched, content);
   return (
     `(() => {\n` +
     `  const groups = ${JSON.stringify(groups, null, 2)};\n\n` +
@@ -289,9 +290,18 @@ export function buildPicInject(enriched) {
   );
 }
 
-export function buildPicPreviewGroups(enriched) {
-  return picDataGroups(enriched).map((g) => ({
+export function buildPicPreviewGroups(enriched, content = "贴图") {
+  return picDataGroups(enriched, content).map((g) => ({
     category: g.category,
     items: g.items.map((it) => ({ title: it.title, href: it.href })),
   }));
 }
+
+export const TOC_VARIANTS = [
+  { content: "图文", target: "图文" },
+  { content: "图文", target: "贴图" },
+  { content: "贴图", target: "图文" },
+  { content: "贴图", target: "贴图" },
+  { content: "混合", target: "图文" },
+  { content: "混合", target: "贴图" },
+];

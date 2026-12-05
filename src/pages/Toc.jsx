@@ -6,6 +6,7 @@ import {
   buildPicHtml,
   buildPicInject,
   buildPicPreviewGroups,
+  TOC_VARIANTS,
 } from "../lib/toc.js";
 
 async function copyText(text) {
@@ -50,39 +51,75 @@ function Panel({
   );
 }
 
+function TocPanel({ enriched, content, target, onCopy }) {
+  const isPicTarget = target === "贴图";
+  const label = `${content}→${target}`;
+
+  const newsHtml = useMemo(
+    () => (!isPicTarget && enriched ? buildNewsHtml(enriched, content) : ""),
+    [enriched, content, isPicTarget]
+  );
+  const newsInject = useMemo(
+    () => (newsHtml ? buildNewsInject(newsHtml) : ""),
+    [newsHtml]
+  );
+  const picHtml = useMemo(
+    () => (isPicTarget && enriched ? buildPicHtml(enriched, content) : ""),
+    [enriched, content, isPicTarget]
+  );
+  const picInject = useMemo(
+    () => (isPicTarget && enriched ? buildPicInject(enriched, content) : ""),
+    [enriched, content, isPicTarget]
+  );
+  const picGroups = useMemo(
+    () => (isPicTarget && enriched ? buildPicPreviewGroups(enriched, content) : []),
+    [enriched, content, isPicTarget]
+  );
+
+  return (
+    <Panel
+      badge={label}
+      badgeClass={isPicTarget ? "pic" : undefined}
+      title={isPicTarget ? "for贴图 · 单列引导语" : "for图文 · 双列"}
+      onCopyScript={() =>
+        onCopy(
+          `${label}脚本`,
+          isPicTarget ? picInject : newsInject
+        )
+      }
+      onCopyHtml={() =>
+        onCopy(`${label} HTML`, isPicTarget ? picHtml : newsHtml)
+      }
+    >
+      {isPicTarget ? (
+        <div className="phone phone-pic">
+          <div className="guide">
+            {picGroups.map((g, gi) => (
+              <div key={g.category} className={gi ? "pic-group gap" : "pic-group"}>
+                <div className="pic-cat">{g.category}</div>
+                {g.items.map((it) => (
+                  <div key={it.href} className="pic-link">
+                    <a href={it.href} target="_blank" rel="noreferrer">
+                      {it.title}
+                    </a>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="phone">
+          <div className="article" dangerouslySetInnerHTML={{ __html: newsHtml }} />
+        </div>
+      )}
+    </Panel>
+  );
+}
+
 export default function Toc() {
   const { enriched, ready, reload, busy } = useData();
   const [status, setStatus] = useState("");
-
-  const newsDualHtml = useMemo(
-    () => (enriched ? buildNewsHtml(enriched, "双列") : ""),
-    [enriched]
-  );
-  const newsSingleHtml = useMemo(
-    () => (enriched ? buildNewsHtml(enriched, "单列") : ""),
-    [enriched]
-  );
-  const newsDualInject = useMemo(
-    () => (newsDualHtml ? buildNewsInject(newsDualHtml) : ""),
-    [newsDualHtml]
-  );
-  const newsSingleInject = useMemo(
-    () => (newsSingleHtml ? buildNewsInject(newsSingleHtml) : ""),
-    [newsSingleHtml]
-  );
-
-  const picHtml = useMemo(
-    () => (enriched ? buildPicHtml(enriched) : ""),
-    [enriched]
-  );
-  const picInject = useMemo(
-    () => (enriched ? buildPicInject(enriched) : ""),
-    [enriched]
-  );
-  const picGroups = useMemo(
-    () => (enriched ? buildPicPreviewGroups(enriched) : []),
-    [enriched]
-  );
 
   async function copy(label, text) {
     try {
@@ -97,7 +134,7 @@ export default function Toc() {
     <div className="page">
       <div className="toolbar">
         <span className="muted">
-          {status || "三列预览：图文双列 / 图文单列 / 贴图单列"}
+          {status || "内容×目标：图文/贴图/混合 × for图文(双列)/for贴图(单列)"}
         </span>
         <div className="row toolbar-actions">
           <button
@@ -115,52 +152,15 @@ export default function Toc() {
         <div className="empty">先加载数据</div>
       ) : (
         <div className="toc-grid">
-          <Panel
-            badge="图文"
-            title="双列 · 径向渐变"
-            onCopyScript={() => copy("图文双列脚本", newsDualInject)}
-            onCopyHtml={() => copy("图文双列 HTML", newsDualHtml)}
-          >
-            <div className="phone">
-              <div className="article" dangerouslySetInnerHTML={{ __html: newsDualHtml }} />
-            </div>
-          </Panel>
-
-          <Panel
-            badge="图文"
-            title="单列 · 径向渐变"
-            onCopyScript={() => copy("图文单列脚本", newsSingleInject)}
-            onCopyHtml={() => copy("图文单列 HTML", newsSingleHtml)}
-          >
-            <div className="phone">
-              <div className="article" dangerouslySetInnerHTML={{ __html: newsSingleHtml }} />
-            </div>
-          </Panel>
-
-          <Panel
-            badge="贴图"
-            badgeClass="pic"
-            title="单列 · 引导语"
-            onCopyScript={() => copy("贴图脚本", picInject)}
-            onCopyHtml={() => copy("贴图 HTML", picHtml)}
-          >
-            <div className="phone phone-pic">
-              <div className="guide">
-                {picGroups.map((g, gi) => (
-                  <div key={g.category} className={gi ? "pic-group gap" : "pic-group"}>
-                    <div className="pic-cat">{g.category}</div>
-                    {g.items.map((it) => (
-                      <div key={it.href} className="pic-link">
-                        <a href={it.href} target="_blank" rel="noreferrer">
-                          {it.title}
-                        </a>
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Panel>
+          {TOC_VARIANTS.map((v) => (
+            <TocPanel
+              key={`${v.content}-${v.target}`}
+              enriched={enriched}
+              content={v.content}
+              target={v.target}
+              onCopy={copy}
+            />
+          ))}
         </div>
       )}
     </div>

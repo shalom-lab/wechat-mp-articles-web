@@ -316,7 +316,10 @@ main { padding: 14px 16px 48px; max-width: 1180px; margin: 0 auto; }
   width: 100%; min-width: 0; background: #fff; border: 1px solid var(--line);
   border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow);
 }
-@media (max-width: 1080px) {
+@media (max-width: 1280px) {
+  .toc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
   .toc-grid { grid-template-columns: 1fr; }
 }
 .panel h2 { margin: 8px 0 10px; font-size: 15px; font-weight: 650; }
