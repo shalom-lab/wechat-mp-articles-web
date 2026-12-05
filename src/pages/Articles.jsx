@@ -55,6 +55,30 @@ export default function Articles() {
     [enriched]
   );
 
+  /** 类目是否进 TOC；无类目 / 未知类目 = 不进（构建时也不会成组） */
+  const categoryTocOn = useMemo(() => {
+    const map = new Map();
+    for (const c of enriched?.categories || []) {
+      map.set(String(c.name || ""), c.includeInToc !== false);
+    }
+    return map;
+  }, [enriched]);
+
+  function rowTocMeta(r) {
+    const cat = String(r.category || "").trim();
+    const hasCat = Boolean(cat) && categoryTocOn.has(cat);
+    const catOn = hasCat ? categoryTocOn.get(cat) === true : false;
+    const artOn = r.includeInToc !== false;
+    return {
+      cat,
+      hasCat,
+      catOn,
+      artOn,
+      effective: artOn && catOn,
+      blockReason: !hasCat ? "无类目" : !catOn ? "类目关" : !artOn ? "文章关" : "",
+    };
+  }
+
   function onSort(id) {
     if (sortKey === id) {
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -68,8 +92,9 @@ export default function Articles() {
     const needle = q.trim().toLowerCase();
     let list = rows.filter((r) => {
       if (typeFilter !== "全部" && r.content_type_label !== typeFilter) return false;
-      if (tocFilter === "开" && !r.includeInToc) return false;
-      if (tocFilter === "关" && r.includeInToc) return false;
+      const toc = rowTocMeta(r);
+      if (tocFilter === "开" && !toc.effective) return false;
+      if (tocFilter === "关" && toc.effective) return false;
       if (!needle) return true;
       return (
         r.title.toLowerCase().includes(needle) ||
@@ -84,7 +109,9 @@ export default function Articles() {
     list = list.slice().sort((a, b) => {
       let r = 0;
       if (sortKey === "toc") {
-        r = Number(Boolean(a.includeInToc)) - Number(Boolean(b.includeInToc));
+        const ea = rowTocMeta(a).effective;
+        const eb = rowTocMeta(b).effective;
+        r = Number(ea) - Number(eb);
       } else if (sortKey === "date") {
         r = cmpStr(a.publishedDate, b.publishedDate);
       } else {
@@ -94,7 +121,7 @@ export default function Articles() {
       return cmpStr(a.publishedDate, b.publishedDate) * -1;
     });
     return list;
-  }, [rows, q, typeFilter, tocFilter, sortKey, sortDir]);
+  }, [rows, q, typeFilter, tocFilter, sortKey, sortDir, categoryTocOn]);
 
   return (
     <div className="page">
@@ -113,13 +140,15 @@ export default function Articles() {
         <select
           value={tocFilter}
           onChange={(e) => setTocFilter(e.target.value)}
-          title="按 TOC 开关筛选"
+          title="按生效 TOC 筛选（类目开 ∧ 文章开）"
         >
           <option value="全部">TOC 全部</option>
-          <option value="开">TOC 开</option>
-          <option value="关">TOC 关</option>
+          <option value="开">生效开</option>
+          <option value="关">生效关</option>
         </select>
-        <span className="muted nowrap">显示 {filtered.length} / {rows.length}</span>
+        <span className="muted nowrap" title="生效 = 类目 TOC ∧ 文章 TOC">
+          显示 {filtered.length} / {rows.length}
+        </span>
         <div className="row toolbar-actions">
           <button
             className="btn ghost sm"
@@ -144,7 +173,14 @@ export default function Articles() {
         <table className="data-table">
           <thead>
             <tr>
-              <SortTh id="toc" label="TOC" sortKey={sortKey} sortDir={sortDir} onSort={onSort} />
+              <SortTh
+                id="toc"
+                label="TOC"
+                sortKey={sortKey}
+                sortDir={sortDir}
+                onSort={onSort}
+                className="toc-col"
+              />
               <SortTh id="type" label="类型" sortKey={sortKey} sortDir={sortDir} onSort={onSort} />
               <SortTh id="date" label="日期" sortKey={sortKey} sortDir={sortDir} onSort={onSort} />
               <SortTh id="title" label="原标题（CSV）" sortKey={sortKey} sortDir={sortDir} onSort={onSort} />
@@ -153,17 +189,38 @@ export default function Articles() {
             </tr>
           </thead>
           <tbody>
-            {filtered.map((r) => (
-              <tr key={r.content_url} className={r.includeInToc ? "" : "dim"}>
-                <td>
-                  <input
-                    type="checkbox"
-                    checked={r.includeInToc}
-                    title="是否进 TOC"
-                    onChange={(e) =>
-                      patchArticle(r.content_url, { includeInToc: e.target.checked })
-                    }
-                  />
+            {filtered.map((r) => {
+              const toc = rowTocMeta(r);
+              return (
+              <tr key={r.content_url} className={toc.effective ? "" : "dim"}>
+                <td className="toc-cell">
+                  <label className="toc-check" title="文章级 TOC（还需类目 TOC 开才生效）">
+                    <input
+                      type="checkbox"
+                      checked={toc.artOn}
+                      onChange={(e) =>
+                        patchArticle(r.content_url, { includeInToc: e.target.checked })
+                      }
+                    />
+                  </label>
+                  {toc.effective ? (
+                    <span className="toc-flag is-on" title="类目开 ∧ 文章开 → 进 TOC">
+                      生效
+                    </span>
+                  ) : (
+                    <span
+                      className="toc-flag is-off"
+                      title={
+                        !toc.hasCat
+                          ? "未分类，不会进 TOC"
+                          : !toc.catOn
+                            ? "类目 TOC 已关，整组不进"
+                            : "文章 TOC 已关"
+                      }
+                    >
+                      {toc.blockReason}
+                    </span>
+                  )}
                 </td>
                 <td>
                   <span
@@ -212,7 +269,8 @@ export default function Articles() {
                   </select>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
         {!filtered.length ? (

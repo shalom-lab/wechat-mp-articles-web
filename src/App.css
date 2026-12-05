@@ -267,12 +267,29 @@ main { padding: 14px 16px 48px; max-width: 1180px; margin: 0 auto; }
 .cat-head-toc { width: 18px; text-align: center; }
 .cat-head-emoji { width: 44px; text-align: center; }
 .cat-head-name { flex: 1; min-width: 0; }
+.cat-head-stats { width: 72px; text-align: right; flex-shrink: 0; }
 .cat-head-actions { width: 92px; flex-shrink: 0; }
 .cat-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .cat-list li {
   display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 10px;
   background: #f8fafb; border: 1px solid var(--line);
 }
+.cat-list li.is-toc-off { opacity: .72; background: #f3f5f7; }
+.cat-stats {
+  width: 72px; flex-shrink: 0; text-align: right;
+  font-size: 11px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.cat-stats.is-blocked { color: var(--warn); }
+.toc-cell {
+  display: flex; align-items: center; gap: 6px; white-space: nowrap; min-width: 88px;
+}
+.toc-check { display: inline-flex; align-items: center; margin: 0; }
+.toc-flag {
+  display: inline-block; font-size: 10px; font-weight: 650; padding: 1px 6px;
+  border-radius: 999px; line-height: 1.3;
+}
+.toc-flag.is-on { background: rgba(43,154,74,.12); color: var(--ok); }
+.toc-flag.is-off { background: #eef2f5; color: var(--muted); }
 .cat-emoji {
   width: 44px; flex: 0 0 44px; text-align: center; font-size: 16px;
   padding: 3px 2px; line-height: 1.2;

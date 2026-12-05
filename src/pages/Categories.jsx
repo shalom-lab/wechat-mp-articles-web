@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { defaultCategoryMeta } from "../lib/toc.js";
 import { useData } from "../lib/dataStore.jsx";
 
@@ -62,6 +62,21 @@ export default function Categories() {
   const pendingName =
     pendingDelete == null ? "" : String(cats[pendingDelete]?.name || "");
 
+  const catStats = useMemo(() => {
+    const map = new Map();
+    for (const c of cats) {
+      map.set(c.name, { total: 0, artOn: 0 });
+    }
+    for (const a of enriched?.articles || []) {
+      const name = String(a.category || "").trim();
+      if (!name || !map.has(name)) continue;
+      const s = map.get(name);
+      s.total += 1;
+      if (a.includeInToc !== false) s.artOn += 1;
+    }
+    return map;
+  }, [cats, enriched]);
+
   function move(idx, dir) {
     setPendingDelete(null);
     const next = [...cats];
@@ -120,7 +135,9 @@ export default function Categories() {
   return (
     <div className="page">
       <div className="toolbar">
-        <span className="muted">勾选 = TOC · 改名会同步文章归属 · emoji 用于图文标题</span>
+        <span className="muted">
+          类目 TOC = 整组开关；文章还可单独关。生效需两边都开 · 改名同步归属 · emoji 用于图文标题
+        </span>
         <div className="row toolbar-actions">
           <button
             className="btn ghost sm"
@@ -149,16 +166,21 @@ export default function Categories() {
           <span className="cat-head-toc">TOC</span>
           <span className="cat-head-emoji">emoji</span>
           <span className="cat-head-name">类目名</span>
+          <span className="cat-head-stats">文章 TOC</span>
           <span className="cat-head-actions" />
         </div>
         <ol className="cat-list">
-          {cats.map((c, idx) => (
-            <li key={`cat-row-${idx}`}>
+          {cats.map((c, idx) => {
+            const stats = catStats.get(c.name) || { total: 0, artOn: 0 };
+            const catOn = c.includeInToc !== false;
+            const effective = catOn ? stats.artOn : 0;
+            return (
+            <li key={`cat-row-${idx}`} className={catOn ? "" : "is-toc-off"}>
               <input
                 type="checkbox"
-                checked={c.includeInToc !== false}
+                checked={catOn}
                 onChange={(e) => toggle(idx, e.target.checked)}
-                title="TOC"
+                title="类目 TOC：关掉后该组文章全部不进 TOC"
               />
               <input
                 className="cell-input cat-emoji"
@@ -167,6 +189,16 @@ export default function Categories() {
                 onChange={(e) => patch(idx, { emoji: e.target.value })}
               />
               <CategoryNameInput value={c.name} onRename={(name) => rename(idx, name)} />
+              <span
+                className={"cat-stats" + (catOn ? "" : " is-blocked")}
+                title={
+                  catOn
+                    ? `该类目下文章 TOC 开 ${stats.artOn} / 共 ${stats.total}；生效进 TOC ${effective} 篇`
+                    : `类目 TOC 已关：下属 ${stats.total} 篇都不进 TOC（文章开关仍保留）`
+                }
+              >
+                {catOn ? `${stats.artOn}/${stats.total}` : `关 · ${stats.total}`}
+              </span>
               <div className="icon-actions">
                 <button
                   type="button"
@@ -196,7 +228,8 @@ export default function Categories() {
                 </button>
               </div>
             </li>
-          ))}
+            );
+          })}
         </ol>
         {!cats.length ? <p className="muted">暂无类目，先加载数据</p> : null}
       </div>
