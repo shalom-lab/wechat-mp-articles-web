@@ -239,7 +239,21 @@ main { padding: 14px 16px 48px; max-width: 1180px; margin: 0 auto; }
   padding-top: 7px; padding-bottom: 7px; font-size: 12px; letter-spacing: .02em;
 }
 .data-table tbody tr:hover { background: #f5fbfd; }
-.data-table tr.dim { opacity: .5; }
+.data-table tr.dim { opacity: .55; }
+.articles-section { margin-top: 4px; }
+.articles-section.is-off { margin-top: 22px; }
+.section-label {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  margin: 0 0 8px; font-size: 13px;
+}
+.section-label strong { font-size: 14px; font-weight: 700; letter-spacing: -0.02em; }
+.table-wrap.is-off-toc {
+  border-color: #e4e9ee;
+  background: linear-gradient(180deg, #f7f9fb, #f3f6f8);
+}
+.table-wrap.is-off-toc .data-table th {
+  background: linear-gradient(180deg, #f4f6f8, #eef2f5);
+}
 .type-chip {
   display: inline-block; font-size: 11px; font-weight: 650; padding: 1px 7px; border-radius: 999px;
   background: #eef3f6; color: #506070;
