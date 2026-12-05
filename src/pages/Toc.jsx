@@ -131,10 +131,10 @@ export default function Toc() {
   }
 
   return (
-    <div className="page">
+    <div className="page toc-page">
       <div className="toolbar">
         <span className="muted">
-          {status || "内容×目标：图文/贴图/混合 × for图文(双列)/for贴图(单列)"}
+          {status || "六列：图文/贴图/混合 × for图文(双列)/for贴图(单列)"}
         </span>
         <div className="row toolbar-actions">
           <button
